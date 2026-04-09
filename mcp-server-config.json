@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "chrome-screenshot": {
+      "command": "node",
+      "args": ["/home/ubuntu/devchat/aws-chatbot/mcp-chrome-screenshot-server.js"],
+      "env": {}
+    }
+  }
+}

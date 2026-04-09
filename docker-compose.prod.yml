@@ -1,0 +1,103 @@
+version: "3.9"
+
+services:
+  # AWS ChatBot API - Connect to existing networks
+  aws-chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aws_chatbot
+    ports:
+      - "8002:8000"  # Using 8002 since 8000 is busy
+    environment:
+      # AWS Credentials - Set these in .env file
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-us-east-1}
+
+      # Use existing Ollama instance
+      - OLLAMA_URL=http://ollama:11434
+
+      # Security
+      - JWT_SECRET=${JWT_SECRET:-change-this-in-production}
+
+      # Application Settings
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+
+      # Virtual Host for Nginx Proxy Manager
+      - VIRTUAL_HOST=devchatop.petroit.ai
+      - LETSENCRYPT_HOST=devchatop.petroit.ai
+      - LETSENCRYPT_EMAIL=admin@petroit.ai
+    volumes:
+      # Mount config directory for runtime configuration
+      - ./config:/app/config:ro
+    networks:
+      - ztne-proxy_default  # Connect to Nginx Proxy Manager network
+      - n8n-stack_demo      # Connect to Ollama network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Prometheus for metrics (optional - using existing network)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: aws_chatbot_prometheus
+    ports:
+      - "9091:9090"  # Changed port since 9090 might be busy
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - n8n-stack_demo
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Grafana for visualization (optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: aws_chatbot_grafana
+    ports:
+      - "3003:3000"  # Changed from 3001 since it might be busy
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - VIRTUAL_HOST=grafana-devchatop.petroit.ai
+      - LETSENCRYPT_HOST=grafana-devchatop.petroit.ai
+      - LETSENCRYPT_EMAIL=admin@petroit.ai
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./config/grafana:/etc/grafana/provisioning:ro
+    networks:
+      - ztne-proxy_default
+      - n8n-stack_demo
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+networks:
+  # Use existing networks - no need to create new ones
+  ztne-proxy_default:
+    external: true
+  n8n-stack_demo:
+    external: true
+
+volumes:
+  prometheus_data:
+  grafana_data:

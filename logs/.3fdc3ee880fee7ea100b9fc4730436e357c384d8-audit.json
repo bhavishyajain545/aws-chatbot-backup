@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/home/ubuntu/devchat/aws-chatbot/logs/.3fdc3ee880fee7ea100b9fc4730436e357c384d8-audit.json",
+    "files": [
+        {
+            "date": 1758692460370,
+            "name": "/home/ubuntu/devchat/aws-chatbot/logs/mcp-puppeteer-2025-09-24.log",
+            "hash": "56c395b56f564a4987da954ac5dab40ff8f73ab3eebc1d7997967ba3528a4eb1"
+        }
+    ],
+    "hashType": "sha256"
+}
